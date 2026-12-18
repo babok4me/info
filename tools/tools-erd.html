@@ -1,0 +1,1992 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ERD Model Designer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 14px Arial;
+        color: #243247;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 9px 14px;
+        border-bottom: 1px solid #ccd5e0;
+        font-weight: bold;
+      }
+      main {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+      aside {
+        width: 340px;
+        flex-shrink: 0;
+        background: #f3f6fa;
+        border-right: 1px solid #cbd5e1;
+        overflow: auto;
+        padding: 12px;
+      }
+      section {
+        border-bottom: 1px solid #cbd5e1;
+        padding: 0 0 12px;
+        margin-bottom: 12px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 8px 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        border: 1px solid #b9c5d4;
+        border-radius: 4px;
+        padding: 7px;
+        background: white;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #e1eaf6;
+      }
+      input:not([type="checkbox"]),
+      select {
+        width: 100%;
+        margin: 3px 0 7px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+      }
+      .bar {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 3px 0;
+      }
+      .item span {
+        flex: 1;
+        overflow-wrap: anywhere;
+        cursor: grab;
+      }
+      .item button {
+        padding: 3px 6px;
+      }
+      .active {
+        background: #dbeafe;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: bold;
+        padding: 6px 0;
+      }
+      #work {
+        flex: 1;
+        overflow: auto;
+        background: white;
+        position: relative;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      small {
+        color: #64748b;
+      }
+      #status {
+        font-weight: normal;
+        margin-left: 15px;
+      }
+      .danger {
+        color: #a12626;
+      }
+      .file-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .file-heading label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .file-heading input {
+        margin: 0;
+      }
+      .file-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .file-buttons button {
+        width: 100%;
+        height: 34px;
+        white-space: nowrap;
+      }
+      .zoom {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .zoom button {
+        min-width: 34px;
+      }
+      .zoom input {
+        flex: 1;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0;
+      }
+      .zoom output {
+        min-width: 44px;
+        text-align: right;
+        font-size: 12px;
+      }
+      .relation-filters {
+        border: 0;
+        padding: 0;
+        margin: 9px 0 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .relation-filters label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .relation-filters input {
+        margin: 0;
+        appearance: auto !important;
+        display: inline-block !important;
+        visibility: visible !important;
+        width: 15px;
+        height: 15px;
+        flex: none;
+      }
+      .relation-filters label {
+        visibility: visible !important;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header>ERD Model Designer<span id="status"></span></header>
+    <main>
+      <aside>
+        <section>
+          <div class="file-heading">
+            <h3>Файл та полотно</h3>
+            <label><input type="checkbox" id="grid" checked /> Сітка</label>
+          </div>
+          <div class="file-buttons">
+            <button type="button" id="save">Зберегти JSON</button
+            ><button type="button" id="open">Відкрити JSON</button
+            ><button type="button" id="png">Експорт PNG</button
+            ><button type="button" id="clear">Очистити полотно</button>
+          </div>
+          <div class="zoom">
+            <button type="button" id="zoomOut" title="Зменшити масштаб">
+              −</button
+            ><input
+              type="range"
+              id="zoomRange"
+              min="25"
+              max="150"
+              step="5"
+              value="100"
+              aria-label="Масштаб полотна"
+            /><button type="button" id="zoomIn" title="Збільшити масштаб">
+              +</button
+            ><button
+              type="button"
+              id="zoomReset"
+              title="Повернути масштаб 100%"
+            >
+              <output id="zoomValue">100%</output>
+            </button>
+          </div>
+          <button
+            type="button"
+            id="toggleColors"
+            aria-pressed="false"
+            style="width: 100%; margin-top: 5px"
+          >
+            Відобразити кольори</button
+          ><input
+            type="file"
+            id="file"
+            accept=".json,application/json"
+            hidden
+          />
+        </section>
+        <section>
+          <h3>Таблиця</h3>
+          <label>Назва<input id="name" placeholder="Назва таблиці" /></label
+          ><label
+            >Група<select id="category">
+              <option>Довідник</option>
+              <option>Документ</option>
+              <option>Картотека</option>
+            </select></label
+          >
+          <div class="bar">
+            <button type="button" id="add">Створити</button
+            ><button type="button" id="update">Змінити</button
+            ><button type="button" id="remove" class="danger">
+              Видалити з моделі
+            </button>
+          </div>
+        </section>
+        <section>
+          <h3 id="catalogHeading">Каталог таблиць - 0</h3>
+          <div id="catalog"></div>
+          <button
+            type="button"
+            id="neighbors"
+            style="display: block; width: 100%; margin-top: 5px"
+          >
+            Показати прямі зв'язки вибраної таблиці</button
+          ><button
+            type="button"
+            id="hideConnections"
+            style="display: block; width: 100%; margin-top: 5px"
+          >
+            Приховати зв'язки вибраної таблиці
+          </button>
+          <div
+            class="relation-filters"
+            id="relationFiltersPanel"
+            role="group"
+            aria-label="Фільтр пов’язаних таблиць"
+            style="
+              display: grid !important;
+              visibility: visible !important;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px 4px;
+              margin: 10px 0 0;
+              padding: 4px 0;
+            "
+          >
+            <label
+              ><input type="checkbox" id="filterDirectory" checked />
+              Довідники</label
+            ><label
+              ><input type="checkbox" id="filterDocument" checked />
+              Документи</label
+            ><label
+              ><input type="checkbox" id="filterCard" checked />
+              Картотеки</label
+            ><label
+              ><input type="checkbox" id="filterChild" checked /> Дочірні
+              таблиці</label
+            >
+          </div>
+        </section>
+        <section style="border-bottom: 0">
+          <button
+            type="button"
+            id="toggleUnlinked"
+            aria-expanded="false"
+            aria-controls="unlinkedList"
+            style="width: 100%; margin-top: 5px"
+          >
+            Показати таблиці без зв'язків - 0
+          </button>
+          <div id="unlinkedList" hidden style="margin-top: 8px"></div>
+        </section>
+        <section
+          style="
+            border-top: 1px solid #cbd5e1;
+            border-bottom: 0;
+            padding-top: 12px;
+            margin-bottom: 0;
+          "
+        >
+          <button
+            type="button"
+            id="newERD"
+            style="width: 100%; color: #c00000; font-weight: bold"
+          >
+            Створити нову ERD
+          </button>
+        </section>
+      </aside>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <div id="work">
+          <canvas id="canvas" width="1600" height="1000"></canvas>
+          <div
+            id="contextMenu"
+            hidden
+            style="
+              position: absolute;
+              z-index: 6;
+              background: white;
+              border: 1px solid #94a3b8;
+              border-radius: 4px;
+              padding: 4px;
+              box-shadow: 0 4px 16px #0002;
+            "
+          >
+            <button type="button" id="contextCreate">Створити зв’язок</button
+            ><button
+              type="button"
+              id="contextFocus"
+              style="display: block; width: 100%; margin-top: 3px"
+            >
+              Приховати НЕпрямі зв'язки
+            </button>
+          </div>
+          <div
+            id="edgePopup"
+            hidden
+            style="
+              position: absolute;
+              z-index: 5;
+              width: 250px;
+              padding: 12px;
+              background: white;
+              border: 1px solid #94a3b8;
+              border-radius: 5px;
+              box-shadow: 0 4px 16px #0002;
+            "
+          >
+            <strong id="popupTitle"></strong
+            ><label>Назва зв’язку<input id="popupName" /></label
+            ><label
+              >Кратність<select id="popupCard">
+                <option value="">Без кратності</option>
+                <option>1:N</option>
+                <option>1:1</option>
+                <option>N:1</option>
+                <option>N:M</option>
+              </select></label
+            >
+            <div class="bar">
+              <button type="button" id="popupSave">Застосувати</button
+              ><button type="button" id="popupCancel">Скасувати</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        canvas = $("canvas"),
+        ctx = canvas.getContext("2d"),
+        W = 160,
+        H = 60,
+        groups = ["Довідник", "Документ", "Картотека"];
+      let zoom = 1,
+        topOrigin = -200,
+        leftOrigin = 0,
+        rightExtra = 0,
+        bottomExtra = 0,
+        showColors = false;
+      const categoryColors = {
+        Довідник: "#FFB347",
+        Документ: "#B7E86B",
+        Картотека: "#76B5FF",
+      };
+      function tableColor(n) {
+        const name = String(n.name || "");
+        const dash = name.indexOf("-");
+        const baseName = dash < 0 ? name : name.slice(0, dash).trim();
+        const parent =
+          dash < 0
+            ? null
+            : nodes.find(
+                (p) =>
+                  p.id !== n.id &&
+                  String(p.name || "")
+                    .trim()
+                    .toLocaleLowerCase("uk") ===
+                    baseName.toLocaleLowerCase("uk"),
+              );
+        const base =
+          categoryColors[parent?.category || n.category] || "#FFFFFF";
+        if (dash < 0) return base;
+        const rgb = base
+          .slice(1)
+          .match(/../g)
+          .map((v) => Math.round(parseInt(v, 16) * 0.4 + 255 * 0.6));
+        return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+      }
+      function setColors(value) {
+        showColors = Boolean(value);
+        $("toggleColors").textContent = showColors
+          ? "Приховати кольори"
+          : "Відобразити кольори";
+        $("toggleColors").setAttribute("aria-pressed", String(showColors));
+      }
+      let nodes = [],
+        edges = [],
+        selected = null,
+        edgeSelected = null,
+        drag = null;
+      const groupStorageKey = "erd-model-catalog-open-v1";
+      let groupOpen = Object.fromEntries(groups.map((g) => [g, true]));
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem(groupStorageKey) || "null",
+        );
+        for (const g of groups)
+          if (typeof saved?.[g] === "boolean") groupOpen[g] = saved[g];
+      } catch (_) {}
+      function rememberGroup(g, open) {
+        groupOpen[g] = open;
+        try {
+          localStorage.setItem(groupStorageKey, JSON.stringify(groupOpen));
+        } catch (_) {}
+      }
+      const uid = () =>
+        Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+      const node = (id) => nodes.find((n) => n.id === id);
+      function status(s) {
+        $("status").textContent = s;
+      }
+      function button(t, fn) {
+        let b = document.createElement("button");
+        b.type = "button";
+        b.textContent = t;
+        b.onclick = fn;
+        return b;
+      }
+      function choose(id) {
+        multi.clear();
+        second = null;
+        hideMenu();
+        edgeSelected = null;
+        selected = id;
+        let n = node(id);
+        if (n) {
+          $("name").value = n.name;
+          $("category").value = n.category;
+        }
+        refresh();
+      }
+      function chooseEdge(e) {
+        multi.clear();
+        second = null;
+        hideMenu();
+        selected = null;
+        edgeSelected = e.id;
+        refresh();
+      }
+      function place(n, x, y) {
+        if (!n) return;
+        if (x === undefined) {
+          let work = $("work");
+          x = leftOrigin + work.scrollLeft / zoom + 30;
+          y = topOrigin + work.scrollTop / zoom + 30;
+          while (
+            nodes.some(
+              (a) =>
+                a.visible &&
+                a.id !== n.id &&
+                Math.abs(a.x - x) < W + 20 &&
+                Math.abs(a.y - y) < H + 20,
+            )
+          ) {
+            x += 190;
+            if (
+              x + W >
+              Math.max(
+                leftOrigin + (work.clientWidth + work.scrollLeft) / zoom,
+                leftOrigin + 400,
+              )
+            ) {
+              x = leftOrigin + work.scrollLeft / zoom + 30;
+              y += 90;
+            }
+          }
+        }
+        n.x = Math.round(x / 20) * 20;
+        n.y = Math.round(y / 20) * 20;
+        n.visible = true;
+        choose(n.id);
+      }
+      let showUnlinked = false;
+      function refreshUnlinked() {
+        const list = $("unlinkedList");
+        list.hidden = !showUnlinked;
+        const linked = new Set(edges.flatMap((e) => [e.from, e.to]));
+        const unlinked = nodes.filter((n) => !linked.has(n.id));
+        $("toggleUnlinked").textContent =
+          (showUnlinked
+            ? "Сховати таблиці без зв'язків"
+            : "Показати таблиці без зв'язків") +
+          " - " +
+          unlinked.length;
+        $("toggleUnlinked").setAttribute("aria-expanded", String(showUnlinked));
+        if (!showUnlinked) return;
+        unlinked.sort((a, b) =>
+          a.name.localeCompare(b.name, "uk", {
+            sensitivity: "base",
+            numeric: true,
+          }),
+        );
+        list.replaceChildren();
+        if (!unlinked.length) {
+          list.textContent = "Таблиці без зв'язків відсутні";
+          return;
+        }
+        for (const n of unlinked) {
+          const r = document.createElement("div");
+          r.className = "item" + (picked(n.id) ? " active" : "");
+          const t = document.createElement("span");
+          t.textContent = n.name;
+          t.title = n.category;
+          t.draggable = true;
+          t.onclick = () => choose(n.id);
+          t.ondragstart = (e) => e.dataTransfer.setData("text/plain", n.id);
+          r.append(
+            t,
+            button(n.visible ? "−" : "+", () => {
+              if (n.visible) {
+                n.visible = false;
+                refresh();
+              } else place(n);
+            }),
+          );
+          list.append(r);
+        }
+      }
+      $("toggleUnlinked").onclick = () => {
+        showUnlinked = !showUnlinked;
+        refreshUnlinked();
+      };
+      function refresh() {
+        if (graphFocus !== null && !node(graphFocus)?.visible)
+          graphFocus = null;
+        hiddenEdges = new Set(
+          [...hiddenEdges].filter((id) => edges.some((e) => e.id === id)),
+        );
+        if (directFocus !== null)
+          directFocus = new Set([...directFocus].filter((id) => node(id)));
+        multi = new Set([...multi].filter((id) => node(id)?.visible));
+        if (multi.size && !node(selected)?.visible) {
+          selected = [...multi][0];
+          multi.delete(selected);
+        }
+        second = ids().length === 2 ? ids()[1] : null;
+        try {
+          sessionStorage.setItem("erd-model-v3-backup", snapshot());
+        } catch (_) {}
+        $("catalogHeading").textContent =
+          "Каталог таблиць - " +
+          nodes.filter((n) => groups.includes(n.category)).length;
+        let cat = $("catalog");
+        cat.replaceChildren();
+        for (let g of groups) {
+          let d = document.createElement("details");
+          d.open = groupOpen[g];
+          let s = document.createElement("summary");
+          s.addEventListener("click", (e) => {
+            e.preventDefault();
+            const next = !groupOpen[g];
+            rememberGroup(g, next);
+            d.open = next;
+          });
+          s.textContent =
+            g + " (" + nodes.filter((n) => n.category === g).length + ")";
+          d.append(s);
+          for (let n of nodes
+            .filter((n) => n.category === g)
+            .sort((a, b) =>
+              a.name.localeCompare(b.name, "uk", {
+                sensitivity: "base",
+                numeric: true,
+              }),
+            )) {
+            let r = document.createElement("div");
+            r.className = "item" + (picked(n.id) ? " active" : "");
+            let t = document.createElement("span");
+            t.textContent = n.name;
+            t.draggable = true;
+            t.onclick = () => choose(n.id);
+            t.ondragstart = (e) => e.dataTransfer.setData("text/plain", n.id);
+            r.append(
+              t,
+              button(n.visible ? "−" : "+", () => {
+                if (n.visible) {
+                  n.visible = false;
+                  refresh();
+                } else place(n);
+              }),
+            );
+            d.append(r);
+          }
+          cat.append(d);
+        }
+        refreshUnlinked();
+        draw();
+      }
+      function lines(c, t, max) {
+        let out = [],
+          line = "";
+        for (let word of t.split(/\s+/)) {
+          if (line && c.measureText(line + " " + word).width > max) {
+            out.push(line);
+            line = "";
+          }
+          if (c.measureText(word).width > max) {
+            if (line) {
+              out.push(line);
+              line = "";
+            }
+            for (let ch of word) {
+              if (c.measureText(line + ch).width > max) {
+                out.push(line);
+                line = "";
+              }
+              line += ch;
+            }
+          } else line += (line ? " " : "") + word;
+        }
+        if (line) out.push(line);
+        return out;
+      }
+      let graphFocus = null;
+      let directFocus = null;
+      let hiddenEdges = new Set();
+      function routes() {
+        const visible = nodes.filter((n) => n.visible),
+          by = new Map(visible.map((n) => [n.id, n])),
+          ports = new Map(),
+          result = [];
+        function port(n, other, r, k) {
+          let dx = other.x - n.x,
+            dy = other.y - n.y;
+          let side =
+            Math.abs(dx) >= W + 24 || Math.abs(dx) >= Math.abs(dy) * 0.65
+              ? dx >= 0
+                ? "R"
+                : "L"
+              : dy >= 0
+                ? "B"
+                : "T";
+          let key = n.id + "|" + side;
+          let list = ports.get(key) || [];
+          list.push({ n, other, r, k, side });
+          ports.set(key, list);
+        }
+        for (const e of edges) {
+          if (hiddenEdges.has(e.id)) continue;
+          if (
+            directFocus !== null &&
+            !directFocus.has(e.from) &&
+            !directFocus.has(e.to)
+          )
+            continue;
+          let a = by.get(e.from),
+            b = by.get(e.to);
+          if (!a || !b) continue;
+          let r = { e };
+          result.push(r);
+          port(a, b, r, "a");
+          port(b, a, r, "b");
+        }
+        for (const list of ports.values()) {
+          let side = list[0].side,
+            h = side === "L" || side === "R";
+          list.sort(
+            (a, b) =>
+              (h ? a.other.y - b.other.y : a.other.x - b.other.x) ||
+              String(a.r.e.id).localeCompare(String(b.r.e.id)),
+          );
+          list.forEach((v, i) => {
+            let { n } = v,
+              t = (i + 1) / (list.length + 1),
+              p = h
+                ? [n.x + (side === "R" ? W : 0), n.y + H * t]
+                : [n.x + W * t, n.y + (side === "B" ? H : 0)],
+              d =
+                side === "R"
+                  ? [1, 0]
+                  : side === "L"
+                    ? [-1, 0]
+                    : side === "B"
+                      ? [0, 1]
+                      : [0, -1];
+            v.r[v.k] = { p, d, i, count: list.length };
+          });
+        }
+        const occupied = [];
+        function blocked(p, q) {
+          return visible.some((n) =>
+            p[0] === q[0]
+              ? p[0] > n.x - 4 &&
+                p[0] < n.x + W + 4 &&
+                Math.max(p[1], q[1]) > n.y - 4 &&
+                Math.min(p[1], q[1]) < n.y + H + 4
+              : p[1] > n.y - 4 &&
+                p[1] < n.y + H + 4 &&
+                Math.max(p[0], q[0]) > n.x - 4 &&
+                Math.min(p[0], q[0]) < n.x + W + 4,
+          );
+        }
+        function cost(path) {
+          let c = 0;
+          for (let i = 1; i < path.length; i++) {
+            let p = path[i - 1],
+              q = path[i];
+            c +=
+              Math.hypot(q[0] - p[0], q[1] - p[1]) +
+              (blocked(p, q) ? 1000000 : 0);
+            for (let [u, v] of occupied) {
+              if (
+                p[0] === q[0] &&
+                u[0] === v[0] &&
+                Math.abs(p[0] - u[0]) < 8 &&
+                Math.min(Math.max(p[1], q[1]), Math.max(u[1], v[1])) >
+                  Math.max(Math.min(p[1], q[1]), Math.min(u[1], v[1]))
+              )
+                c += 5000;
+              if (
+                p[1] === q[1] &&
+                u[1] === v[1] &&
+                Math.abs(p[1] - u[1]) < 8 &&
+                Math.min(Math.max(p[0], q[0]), Math.max(u[0], v[0])) >
+                  Math.max(Math.min(p[0], q[0]), Math.min(u[0], v[0]))
+              )
+                c += 5000;
+            }
+          }
+          return c;
+        }
+        for (let r of result) {
+          let { a, b } = r;
+          let stub = (v) => [v.p[0] + v.d[0] * 18, v.p[1] + v.d[1] * 18],
+            p = stub(a),
+            q = stub(b),
+            candidates = [];
+          let xs = [(p[0] + q[0]) / 2],
+            ys = [(p[1] + q[1]) / 2];
+          for (let i = 1; i <= result.length + 2; i++) {
+            xs.push(xs[0] + i * 12, xs[0] - i * 12);
+            ys.push(ys[0] + i * 12, ys[0] - i * 12);
+          }
+          for (let n of visible) {
+            xs.push(n.x - 12, n.x + W + 12);
+            ys.push(n.y - 12, n.y + H + 12);
+          }
+          for (let x of xs) candidates.push([p, [x, p[1]], [x, q[1]], q]);
+          for (let y of ys) candidates.push([p, [p[0], y], [q[0], y], q]);
+          let best = candidates[0],
+            score = Infinity;
+          for (let path of candidates) {
+            let z = cost(path);
+            if (z < score) {
+              score = z;
+              best = path;
+            }
+          } // A monotone fan is preferable to a maze of elbows between separated columns.
+          let fan = [a.p, p, q, b.p];
+          function intersects(u, v, n) {
+            let lo = 0,
+              hi = 1;
+            for (let k = 0; k < 2; k++) {
+              let min = (k ? n.y : n.x) - 3,
+                max = min + (k ? H : W) + 6,
+                d = v[k] - u[k];
+              if (!d) {
+                if (u[k] < min || u[k] > max) return false;
+                continue;
+              }
+              let t = (min - u[k]) / d,
+                z = (max - u[k]) / d;
+              lo = Math.max(lo, Math.min(t, z));
+              hi = Math.min(hi, Math.max(t, z));
+              if (lo > hi) return false;
+            }
+            return true;
+          }
+          if (
+            a.d[0] &&
+            b.d[0] &&
+            a.d[0] === -b.d[0] &&
+            (q[0] - p[0]) * a.d[0] > 24 &&
+            !visible.some((n) => intersects(p, q, n))
+          )
+            best = [p, q];
+          r.path = [a.p, ...best, b.p].filter(
+            (p, i, arr) =>
+              !i || p[0] !== arr[i - 1][0] || p[1] !== arr[i - 1][1],
+          );
+          for (let i = 1; i < r.path.length; i++)
+            occupied.push([r.path[i - 1], r.path[i]]);
+          let longest = 0;
+          for (let i = 1; i < r.path.length; i++) {
+            let p = r.path[i - 1],
+              q = r.path[i],
+              l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (l > longest) {
+              longest = l;
+              r.label = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 9];
+            }
+          }
+        }
+        return result;
+      }
+      function render(c, width, height, ox = 0, oy = 0, exporting = false) {
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, width, height);
+        c.save();
+        c.translate(-ox, -oy);
+        if ($("grid").checked && !exporting) {
+          c.fillStyle = "#9aafc8";
+          for (let x = Math.ceil(ox / 20) * 20; x < ox + width; x += 20)
+            for (let y = Math.ceil(oy / 20) * 20; y < oy + height; y += 20)
+              c.fillRect(x, y, 1.5, 1.5);
+        }
+        const marksToDraw = [],
+          namesToDraw = [],
+          rr = routes();
+        const focus =
+          !exporting && graphFocus !== null && node(graphFocus)?.visible
+            ? connectedComponent(
+                graphFocus,
+                rr.map((r) => r.e),
+              )
+            : null;
+        const focusedEdges = new Set(
+          rr
+            .filter(
+              (r) => !focus || r.e.from === graphFocus || r.e.to === graphFocus,
+            )
+            .map((r) => r.e.id),
+        );
+        const edgeAlpha = (id) => (focusedEdges.has(id) ? 1 : 0.15);
+        const active = (id) => !exporting && edgeSelected === id;
+        const paintOrder = (a) =>
+          [...a].sort((x, y) => Number(active(x.id)) - Number(active(y.id)));
+        for (let r of [...rr].sort(
+          (x, y) => Number(active(x.e.id)) - Number(active(y.e.id)),
+        )) {
+          let e = r.e;
+          c.globalAlpha = edgeAlpha(e.id);
+          c.strokeStyle = active(e.id) ? "#2563eb" : "#64748b";
+          c.lineWidth = active(e.id) ? 2.5 : 1.5;
+          c.beginPath();
+          c.moveTo(...r.path[0]);
+          for (let p of r.path.slice(1)) c.lineTo(...p);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+        c.font = "12px Arial";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (let r of rr) {
+          let e = r.e;
+          if (e.name && r.label) {
+            let [x, y] = r.label,
+              w = c.measureText(e.name).width;
+            namesToDraw.push({ id: e.id, x, y, text: e.name, half: w / 2 + 2 });
+          }
+          let marks = (e.card || "").split(":");
+          if (marks.length === 2)
+            for (let i = 0; i < 2; i++) {
+              let path = i ? [...r.path].reverse() : r.path;
+              let half = c.measureText(marks[i]).width / 2 + 2;
+              let candidates = [];
+              let traveled = 0;
+              for (let j = 1; j < path.length; j++) {
+                let p = path[j - 1],
+                  q = path[j],
+                  dx = q[0] - p[0],
+                  dy = q[1] - p[1],
+                  len = Math.hypot(dx, dy);
+                if (!len) continue;
+                for (let t = 4; t < len; t += 5) {
+                  if (traveled + t < 12 || traveled + t > 170) continue;
+                  for (let sign of [-1, 1]) {
+                    let x = p[0] + (dx * t) / len - ((sign * dy) / len) * 9,
+                      y = p[1] + (dy * t) / len + ((sign * dx) / len) * 9;
+                    let score = traveled + t;
+                    if (
+                      nodes.some(
+                        (n) =>
+                          n.visible &&
+                          x + half > n.x - 2 &&
+                          x - half < n.x + W + 2 &&
+                          y + 7 > n.y - 2 &&
+                          y - 7 < n.y + H + 2,
+                      )
+                    )
+                      continue;
+                    if (
+                      marksToDraw.some(
+                        (m) =>
+                          Math.abs(m.x - x) < m.half + half + 4 &&
+                          Math.abs(m.y - y) < 15,
+                      )
+                    )
+                      continue;
+                    for (let other of rr) {
+                      if (other === r) continue;
+                      for (let k = 1; k < other.path.length; k++) {
+                        let u = other.path[k - 1],
+                          v = other.path[k],
+                          a = v[0] - u[0],
+                          b = v[1] - u[1],
+                          l = a * a + b * b,
+                          f = l
+                            ? Math.max(
+                                0,
+                                Math.min(
+                                  1,
+                                  ((x - u[0]) * a + (y - u[1]) * b) / l,
+                                ),
+                              )
+                            : 0;
+                        if (
+                          Math.hypot(x - u[0] - f * a, y - u[1] - f * b) <
+                          Math.max(half, 7) + 2
+                        )
+                          score += 200;
+                      }
+                    }
+                    candidates.push({ x, y, half, text: marks[i], score });
+                  }
+                }
+                traveled += len;
+              }
+              candidates.sort((a, b) => a.score - b.score);
+              let v = i ? r.b : r.a;
+              marksToDraw.push({
+                ...(candidates[0] || {
+                  x: v.p[0] + v.d[0] * 14,
+                  y: v.p[1] + v.d[1] * 14,
+                  half,
+                  text: marks[i],
+                }),
+                id: e.id,
+              });
+            }
+        }
+        for (let n of nodes.filter((n) => n.visible)) {
+          c.globalAlpha = focus !== null && !focus.has(n.id) ? 0.15 : 1;
+          c.fillStyle = showColors ? tableColor(n) : "white";
+          c.fillRect(n.x, n.y, W, H);
+          c.strokeStyle = showColors
+            ? "#000000"
+            : !exporting && picked(n.id)
+              ? "#2563eb"
+              : "#475569";
+          c.lineWidth = 1.5;
+          c.strokeRect(n.x, n.y, W, H);
+          if (showColors && !exporting && picked(n.id)) {
+            c.save();
+            c.strokeStyle = "#2563eb";
+            c.lineWidth = 1.5;
+            c.setLineDash([4, 3]);
+            c.strokeRect(n.x - 3, n.y - 3, W + 6, H + 6);
+            c.restore();
+          }
+          c.save();
+          c.beginPath();
+          c.rect(n.x + 4, n.y + 3, W - 8, H - 6);
+          c.clip();
+          let size = 14,
+            l;
+          do {
+            c.font = size + "px Arial";
+            l = lines(c, n.name, W - 14);
+            if (l.length * (size + 2) <= H - 8 || size <= 10) break;
+            size--;
+          } while (true);
+          let max = Math.floor((H - 8) / (size + 2));
+          if (l.length > max) {
+            l = l.slice(0, max);
+            while (c.measureText(l[max - 1] + "…").width > W - 14)
+              l[max - 1] = l[max - 1].slice(0, -1);
+            l[max - 1] += "…";
+          }
+          c.fillStyle = "#243247";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          l.forEach((t, i) =>
+            c.fillText(
+              t,
+              n.x + W / 2,
+              n.y + H / 2 + (i - (l.length - 1) / 2) * (size + 2),
+            ),
+          );
+          c.restore();
+        }
+        c.globalAlpha = 1;
+        c.font = "12px Arial";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (let r of paintOrder([...namesToDraw, ...marksToDraw])) {
+          c.globalAlpha = edgeAlpha(r.id);
+          const on = active(r.id);
+          c.font = on ? "bold 12px Arial" : "12px Arial";
+          const half = on ? c.measureText(r.text).width / 2 + 4 : r.half;
+          c.fillStyle = on ? "#dbeafe" : "white";
+          c.fillRect(r.x - half, r.y - 8, half * 2, 16);
+          if (on) {
+            c.strokeStyle = "#2563eb";
+            c.lineWidth = 1;
+            c.strokeRect(r.x - half, r.y - 8, half * 2, 16);
+          }
+          c.fillStyle = on ? "#1d4ed8" : "#243247";
+          c.fillText(r.text, r.x, r.y);
+        }
+        c.restore();
+      }
+      function draw() {
+        let v = nodes.filter((n) => n.visible);
+        const work = $("work"),
+          oldLeft = leftOrigin,
+          oldTop = topOrigin,
+          sx = work.scrollLeft,
+          sy = work.scrollTop;
+        topOrigin = Math.min(
+          topOrigin,
+          ...v.map((n) => Math.floor(n.y / 20) * 20),
+        );
+        leftOrigin = Math.min(
+          leftOrigin,
+          ...v.map((n) => Math.floor(n.x / 20) * 20),
+        );
+        let w =
+            Math.max(
+              1600,
+              Math.ceil($("work").clientWidth / zoom),
+              ...v.map((n) => n.x + W + 100),
+            ) +
+            rightExtra -
+            leftOrigin,
+          h =
+            Math.max(
+              1000,
+              Math.ceil($("work").clientHeight / zoom),
+              ...v.map((n) => n.y + H + 100),
+            ) +
+            bottomExtra -
+            topOrigin;
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        canvas.style.width = w * zoom + "px";
+        canvas.style.height = h * zoom + "px";
+        if (oldLeft !== leftOrigin)
+          work.scrollLeft = sx + (oldLeft - leftOrigin) * zoom;
+        if (oldTop !== topOrigin)
+          work.scrollTop = sy + (oldTop - topOrigin) * zoom;
+        render(ctx, canvas.width, canvas.height, leftOrigin, topOrigin);
+        if (marquee) {
+          ctx.save();
+          ctx.translate(-leftOrigin, -topOrigin);
+          ctx.fillStyle = "#2563eb18";
+          ctx.strokeStyle = "#2563eb";
+          ctx.setLineDash([5, 4]);
+          ctx.fillRect(
+            marquee.x,
+            marquee.y,
+            marquee.ex - marquee.x,
+            marquee.ey - marquee.y,
+          );
+          ctx.strokeRect(
+            marquee.x,
+            marquee.y,
+            marquee.ex - marquee.x,
+            marquee.ey - marquee.y,
+          );
+          ctx.restore();
+        }
+      }
+      function pos(e) {
+        let r = canvas.getBoundingClientRect();
+        return [
+          (e.clientX - r.left) / zoom + leftOrigin,
+          (e.clientY - r.top) / zoom + topOrigin,
+        ];
+      }
+      canvas.ondragover = (e) => e.preventDefault();
+      canvas.ondrop = (e) => {
+        e.preventDefault();
+        let [x, y] = pos(e);
+        place(node(e.dataTransfer.getData("text/plain")), x - W / 2, y - H / 2);
+      };
+      let second = null,
+        pending = null;
+      let multi = new Set(),
+        marquee = null;
+      function picked(id) {
+        return selected === id || multi.has(id);
+      }
+      function ids() {
+        return [selected, ...multi].filter((id) => node(id)?.visible);
+      }
+      function setPicked(a) {
+        selected = a[0] ?? null;
+        multi = new Set(a.slice(1));
+        second = a.length === 2 ? a[1] : null;
+        edgeSelected = null;
+        let n = node(selected);
+        if (n) {
+          $("name").value = n.name;
+          $("category").value = n.category;
+        }
+        refresh();
+      }
+      function hitNode(x, y) {
+        return [...nodes]
+          .reverse()
+          .find(
+            (n) =>
+              n.visible && x >= n.x && x <= n.x + W && y >= n.y && y <= n.y + H,
+          );
+      }
+      function hitEdge(x, y) {
+        ctx.save();
+        ctx.font = "12px Arial";
+        let best = null,
+          dist = 9 / zoom;
+        for (let r of routes()) {
+          for (let i = 1; i < r.path.length; i++) {
+            let p = r.path[i - 1],
+              q = r.path[i],
+              dx = q[0] - p[0],
+              dy = q[1] - p[1],
+              l = dx * dx + dy * dy,
+              t = l
+                ? Math.max(
+                    0,
+                    Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / l),
+                  )
+                : 0,
+              d = Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy);
+            if (d < dist) {
+              best = r.e;
+              dist = d;
+            }
+          }
+          if (
+            r.e.name &&
+            r.label &&
+            Math.abs(x - r.label[0]) <=
+              ctx.measureText(r.e.name).width / 2 + 5 &&
+            Math.abs(y - r.label[1]) <= 8
+          ) {
+            best = r.e;
+            dist = 0;
+          }
+        }
+        ctx.restore();
+        return best;
+      }
+      function hideMenu() {
+        const m = $("contextMenu");
+        m.hidden = true;
+        m.style.display = "none";
+      }
+      function resetSelection() {
+        multi.clear();
+        second = selected = edgeSelected = null;
+        hideMenu();
+        refresh();
+      }
+      let menuPoint = null;
+      function connectedComponent(root, relations) {
+        const seen = new Set([root]);
+        for (const e of relations) {
+          if (e.from === root) seen.add(e.to);
+          if (e.to === root) seen.add(e.from);
+        }
+        return seen;
+      }
+
+      function showTableMenu(e) {
+        e.preventDefault();
+        hideMenu();
+        let [x, y] = pos(e),
+          n = hitNode(x, y);
+        if (!n) return;
+        const canCreate =
+          ids().length === 2 &&
+          [selected, second].includes(n.id) &&
+          node(selected)?.visible &&
+          node(second)?.visible;
+        closePopup();
+        menuPoint = {
+          x,
+          y,
+          from: canCreate ? selected : null,
+          to: canCreate ? second : null,
+          root: n.id,
+        };
+        $("contextCreate").style.display = canCreate ? "block" : "none";
+        $("contextFocus").textContent =
+          graphFocus === n.id
+            ? "Скинути приховування зв'язків"
+            : "Приховати НЕпрямі зв'язки";
+        let m = $("contextMenu");
+        m.hidden = false;
+        m.style.display = "block";
+        m.style.visibility = "visible";
+        m.style.left =
+          Math.max(
+            0,
+            Math.min(e.clientX, window.innerWidth - m.offsetWidth - 4),
+          ) + "px";
+        m.style.top =
+          Math.max(
+            0,
+            Math.min(e.clientY, window.innerHeight - m.offsetHeight - 4),
+          ) + "px";
+      }
+      const tableMenu = $("contextMenu");
+      document.body.appendChild(tableMenu);
+      tableMenu.style.position = "fixed";
+      tableMenu.style.zIndex = "99999";
+      tableMenu.style.display = "none";
+      canvas.addEventListener("contextmenu", showTableMenu);
+      canvas.addEventListener("pointerup", (e) => {
+        if (e.button === 2) showTableMenu(e);
+      });
+      $("contextFocus").onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const root = menuPoint?.root;
+        hideMenu();
+        if (!node(root)?.visible) {
+          status("Не вибрано таблицю");
+          return;
+        }
+        graphFocus = graphFocus === root ? null : root;
+        draw();
+        if (graphFocus === null) {
+          status("Виділення зв’язків скинуто");
+          return;
+        }
+        const visible = nodes.filter((n) => n.visible),
+          rr = routes(),
+          connected = connectedComponent(
+            root,
+            rr.map((r) => r.e),
+          );
+        const dim = visible.filter((n) => !connected.has(n.id)).length;
+        status(
+          "Пов’язані таблиці: " +
+            (visible.length - dim) +
+            "; непов’язані: " +
+            dim +
+            (dim === 0 ? " (усі таблиці мають прямий зв’язок з вибраною)" : ""),
+        );
+      };
+      $("contextCreate").onclick = () => {
+        let p = menuPoint;
+        hideMenu();
+        if (p && node(p.from)?.visible && node(p.to)?.visible)
+          openPopup({ from: p.from, to: p.to, name: "", card: "" }, p.x, p.y);
+      };
+      document.addEventListener("pointerdown", (e) => {
+        if (e.button !== 2 && !$("contextMenu").contains(e.target)) hideMenu();
+      });
+      function deleteSelectedEdge() {
+        edges = edges.filter((e) => e.id !== edgeSelected);
+        edgeSelected = null;
+        refresh();
+      }
+      function closePopup() {
+        $("edgePopup").hidden = true;
+        pending = null;
+      }
+      function openPopup(data, x, y, existing = false) {
+        pending = { data, existing };
+        let box = $("edgePopup"),
+          work = $("work");
+        $("popupTitle").textContent = existing
+          ? "Редагування зв’язку"
+          : "Новий зв’язок";
+        $("popupName").value = data.name || "";
+        $("popupCard").value = data.card || "";
+        box.hidden = false;
+        box.style.left =
+          Math.max(
+            work.scrollLeft,
+            Math.min(
+              (x - leftOrigin) * zoom + 12,
+              work.scrollLeft + work.clientWidth - box.offsetWidth - 8,
+            ),
+          ) + "px";
+        box.style.top =
+          Math.max(
+            work.scrollTop,
+            Math.min(
+              (y - topOrigin) * zoom + 12,
+              work.scrollTop + work.clientHeight - box.offsetHeight - 8,
+            ),
+          ) + "px";
+        $("popupName").focus();
+      }
+
+      $("popupCancel").onclick = closePopup;
+      $("popupSave").onclick = () => {
+        if (!pending) return;
+        let { data, existing } = pending;
+        if (!node(data.from) || !node(data.to)) {
+          closePopup();
+          return;
+        }
+        let e = existing ? data : { id: uid(), from: data.from, to: data.to };
+        e.name = $("popupName").value.trim();
+        e.card = $("popupCard").value;
+        if (!existing) edges.push(e);
+        closePopup();
+        chooseEdge(e);
+        status(existing ? "Зв’язок змінено" : "Зв’язок створено");
+      };
+      $("edgePopup").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          $("popupSave").click();
+        }
+      });
+      canvas.onpointerdown = (e) => {
+        if (e.button !== 0) return;
+        let [x, y] = pos(e),
+          n = hitNode(x, y);
+        if (pending) closePopup();
+        if (n) {
+          if (e.shiftKey || e.ctrlKey || e.metaKey) {
+            let a = ids();
+            setPicked(
+              a.includes(n.id) ? a.filter((id) => id !== n.id) : [...a, n.id],
+            );
+            return;
+          }
+          if (!picked(n.id)) choose(n.id);
+          let items = ids().map((id) => {
+            let n = node(id);
+            return { n, x: n.x, y: n.y };
+          });
+          drag = { items, x, y };
+        } else {
+          let edge = hitEdge(x, y);
+          if (edge && !e.shiftKey) {
+            chooseEdge(edge);
+            return;
+          }
+          marquee = { x, y, ex: x, ey: y, base: e.shiftKey ? ids() : [] };
+          if (!e.shiftKey) setPicked([]);
+        }
+        canvas.setPointerCapture(e.pointerId);
+      };
+      canvas.onpointermove = (e) => {
+        let [x, y] = pos(e);
+        if (marquee) {
+          marquee.ex = x;
+          marquee.ey = y;
+          draw();
+          return;
+        }
+        if (!drag) return;
+        let snap = $("grid").checked ? 20 : 1;
+        let dx = Math.round((x - drag.x) / snap) * snap,
+          dy = Math.round((y - drag.y) / snap) * snap;
+        for (let i of drag.items) {
+          i.n.x = i.x + dx;
+          i.n.y = i.y + dy;
+        }
+        draw();
+      };
+      canvas.onpointerup = (e) => {
+        if (marquee) {
+          let m = marquee;
+          marquee = null;
+          let a = Math.min(m.x, m.ex),
+            b = Math.min(m.y, m.ey),
+            c = Math.max(m.x, m.ex),
+            d = Math.max(m.y, m.ey);
+          let found =
+            Math.hypot(c - a, d - b) > 3
+              ? nodes
+                  .filter(
+                    (n) =>
+                      n.visible &&
+                      n.x >= a &&
+                      n.y >= b &&
+                      n.x + W <= c &&
+                      n.y + H <= d,
+                  )
+                  .map((n) => n.id)
+              : [];
+          setPicked([...new Set([...m.base, ...found])]);
+        }
+        drag = null;
+        try {
+          sessionStorage.setItem("erd-model-v3-backup", snapshot());
+        } catch (_) {}
+      };
+      canvas.onpointercancel = () => {
+        drag = null;
+        marquee = null;
+        draw();
+      };
+      canvas.ondblclick = (e) => {
+        if (pending || e.shiftKey) return;
+        let [x, y] = pos(e),
+          n = hitNode(x, y);
+        if (n) {
+          choose(n.id);
+          $("name").focus();
+        } else {
+          let edge = hitEdge(x, y);
+          if (edge) {
+            chooseEdge(edge);
+            openPopup(edge, x, y, true);
+          }
+        }
+      };
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          graphFocus = null;
+          drag = marquee = null;
+          closePopup();
+          resetSelection();
+          return;
+        }
+        if (
+          (e.ctrlKey || e.metaKey) &&
+          e.key.toLowerCase() === "a" &&
+          !pending &&
+          !["INPUT", "SELECT", "TEXTAREA"].includes(
+            document.activeElement.tagName,
+          )
+        ) {
+          e.preventDefault();
+          setPicked(nodes.filter((n) => n.visible).map((n) => n.id));
+          return;
+        }
+        if (
+          e.key === "Delete" &&
+          !["INPUT", "SELECT", "TEXTAREA"].includes(
+            document.activeElement.tagName,
+          )
+        ) {
+          if (edgeSelected) {
+            if (confirm("Видалити вибраний зв’язок?")) deleteSelectedEdge();
+          } else if (ids().length) {
+            for (let id of ids()) node(id).visible = false;
+            resetSelection();
+          }
+        }
+      });
+      $("add").onclick = () => {
+        let name = $("name").value.trim();
+        if (!name) return status("Введіть назву");
+        let n = {
+          id: uid(),
+          name,
+          category: $("category").value,
+          x: 0,
+          y: 0,
+          visible: false,
+        };
+        nodes.push(n);
+        choose(n.id);
+        status("Таблицю додано до каталогу");
+      };
+      $("update").onclick = () => {
+        let n = node(selected),
+          name = $("name").value.trim();
+        if (n && name) {
+          n.name = name;
+          n.category = $("category").value;
+          refresh();
+        }
+      };
+      $("remove").onclick = () => {
+        if (node(selected) && confirm("Видалити таблицю та всі її зв’язки?")) {
+          nodes = nodes.filter((n) => n.id !== selected);
+          edges = edges.filter((e) => e.from !== selected && e.to !== selected);
+          selected = null;
+          refresh();
+        }
+      };
+      const relationFilterIds = {
+        Довідник: "filterDirectory",
+        Документ: "filterDocument",
+        Картотека: "filterCard",
+      };
+      function matchesRelationFilter(t) {
+        if (!t) return false;
+        return String(t.name).includes("-")
+          ? $("filterChild").checked
+          : Boolean($(relationFilterIds[t.category])?.checked);
+      }
+      function filteredRelations(id) {
+        return edges.filter((e) => {
+          const other =
+            e.from === id ? node(e.to) : e.to === id ? node(e.from) : null;
+          return matchesRelationFilter(other);
+        });
+      }
+      function relationFilters() {
+        return [...Object.values(relationFilterIds), "filterChild"].map(
+          (id) => $(id).checked,
+        );
+      }
+      function restoreRelationFilters(d) {
+        [...Object.values(relationFilterIds), "filterChild"].forEach(
+          (id, i) => {
+            $(id).checked = d.relationFilters?.[i] !== false;
+          },
+        );
+      }
+      for (const id of [...Object.values(relationFilterIds), "filterChild"])
+        $(id).onchange = () => {
+          try {
+            sessionStorage.setItem("erd-model-v3-backup", snapshot());
+          } catch (_) {}
+        };
+      $("neighbors").onclick = () => {
+        let n = node(selected);
+        if (!n) return status("Виберіть таблицю");
+        let id = n.id;
+        const matching = filteredRelations(id);
+        if (!matching.length)
+          return status("Немає зв’язків за вибраними фільтрами");
+        // Preserve already visible relations while expanding only explicitly matched edges.
+        const previouslyVisible = new Set(routes().map((r) => r.e.id));
+        if (directFocus === null) directFocus = new Set();
+        directFocus.add(id);
+        edgeSelected = null;
+        const allowed = new Set(matching.map((e) => e.id));
+        for (const e of edges)
+          if (e.from === id || e.to === id) {
+            if (allowed.has(e.id)) hiddenEdges.delete(e.id);
+            else if (!previouslyVisible.has(e.id)) hiddenEdges.add(e.id);
+          }
+        for (const e of edges)
+          if (!allowed.has(e.id) && !previouslyVisible.has(e.id))
+            hiddenEdges.add(e.id);
+        if (!n.visible) place(n);
+        for (const e of matching) {
+          const other = node(e.from === id ? e.to : e.from);
+          if (other && !other.visible) place(other);
+        }
+        choose(id);
+      };
+      $("hideConnections").onclick = () => {
+        let n = node(selected);
+        if (!n) return status("Виберіть таблицю");
+        const matching = filteredRelations(n.id);
+        const affected = new Set(
+          matching.map((e) => (e.from === n.id ? e.to : e.from)),
+        );
+        affected.add(n.id);
+        const visibleBefore = new Set(routes().map((r) => r.e.id));
+        if (!matching.some((e) => visibleBefore.has(e.id)))
+          return status("Немає видимих зв’язків за вибраними фільтрами");
+        for (const e of matching) hiddenEdges.add(e.id);
+        const visibleIds = new Set(
+          nodes.filter((t) => t.visible).map((t) => t.id),
+        );
+        const connected = new Set();
+        for (const e of edges) {
+          if (
+            hiddenEdges.has(e.id) ||
+            !visibleIds.has(e.from) ||
+            !visibleIds.has(e.to)
+          )
+            continue;
+          if (
+            directFocus !== null &&
+            !directFocus.has(e.from) &&
+            !directFocus.has(e.to)
+          )
+            continue;
+          connected.add(e.from);
+          connected.add(e.to);
+        }
+        for (const t of nodes)
+          if (t.visible && affected.has(t.id) && !connected.has(t.id))
+            t.visible = false;
+        if (!node(selected)?.visible) {
+          selected = null;
+          multi.clear();
+          second = null;
+        }
+        edgeSelected = null;
+        refresh();
+      };
+      $("clear").onclick = () => {
+        graphFocus = null;
+        directFocus = null;
+        hiddenEdges.clear();
+        closePopup();
+        resetSelection();
+        nodes.forEach((n) => (n.visible = false));
+        refresh();
+      };
+      $("newERD").onclick = () => {
+        if (
+          !confirm(
+            "Створити нову ERD? Усі таблиці та зв’язки поточної моделі буде видалено. Незбережені зміни буде втрачено.",
+          )
+        )
+          return;
+        stopEdge();
+        drag = marquee = null;
+        closePopup();
+        hideMenu();
+        nodes = [];
+        edges = [];
+        graphFocus = null;
+        directFocus = null;
+        hiddenEdges.clear();
+        topOrigin = -200;
+        leftOrigin = rightExtra = bottomExtra = 0;
+        showUnlinked = false;
+        $("name").value = "";
+        $("category").value = groups[0];
+        resetSelection();
+        setZoom(100);
+        $("work").scrollLeft = 0;
+        $("work").scrollTop = 0;
+        refresh();
+        status("Створено нову ERD");
+      };
+      $("grid").onchange = draw;
+      $("toggleColors").onclick = () => {
+        setColors(!showColors);
+        refresh();
+      };
+      function setZoom(value, ax = 0, ay = 0) {
+        const work = $("work"),
+          next = Math.max(0.25, Math.min(1.5, Number(value) / 100));
+        if (!Number.isFinite(next) || next === zoom) return;
+        const x = (work.scrollLeft + ax) / zoom,
+          y = (work.scrollTop + ay) / zoom;
+        hideMenu();
+        closePopup();
+        zoom = next;
+        $("zoomRange").value = Math.round(zoom * 100);
+        $("zoomValue").textContent = Math.round(zoom * 100) + "%";
+        draw();
+        work.scrollLeft = x * zoom - ax;
+        work.scrollTop = y * zoom - ay;
+      }
+      $("zoomRange").oninput = (e) => setZoom(e.target.value);
+      $("zoomOut").onclick = () => setZoom(zoom * 100 - 10);
+      $("zoomIn").onclick = () => setZoom(zoom * 100 + 10);
+      $("zoomReset").onclick = () => setZoom(100);
+      $("work").addEventListener(
+        "wheel",
+        (e) => {
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          const r = $("work").getBoundingClientRect();
+          setZoom(
+            zoom * 100 + (e.deltaY < 0 ? 5 : -5),
+            e.clientX - r.left,
+            e.clientY - r.top,
+          );
+        },
+        { passive: false },
+      );
+      function restoreFocus(d, ns) {
+        if (d.directFocus == null) return null;
+        return new Set(
+          (Array.isArray(d.directFocus)
+            ? d.directFocus
+            : [d.directFocus]
+          ).filter((id) => ns.some((n) => n.id === id)),
+        );
+      }
+      function restoreBounds(d) {
+        leftOrigin = Number.isFinite(d.leftOrigin)
+          ? Math.min(0, d.leftOrigin)
+          : 0;
+        rightExtra = Number.isFinite(d.rightExtra)
+          ? Math.max(0, d.rightExtra)
+          : 0;
+        bottomExtra = Number.isFinite(d.bottomExtra)
+          ? Math.max(0, d.bottomExtra)
+          : 0;
+      }
+      function snapshot() {
+        return JSON.stringify(
+          {
+            version: 1,
+            relationFilters: relationFilters(),
+            nodes,
+            edges,
+            topOrigin,
+            leftOrigin,
+            rightExtra,
+            bottomExtra,
+            showColors,
+            directFocus: directFocus === null ? null : [...directFocus],
+            hiddenEdges: [...hiddenEdges],
+            grid: $("grid").checked,
+          },
+          null,
+          2,
+        );
+      }
+      function download(blob, name) {
+        const url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.style.display = "none";
+        document.body.append(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 60000);
+      }
+      $("save").onclick = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const data = snapshot(),
+          work = $("work"),
+          x = work.scrollLeft,
+          y = work.scrollTop;
+        try {
+          try {
+            sessionStorage.setItem("erd-model-v3-backup", data);
+          } catch (_) {}
+          download(
+            new Blob([data], { type: "application/json" }),
+            "erd-model.json",
+          );
+          status("JSON сформовано");
+        } catch (err) {
+          status("Помилка збереження: " + err.message);
+        } finally {
+          draw();
+          work.scrollLeft = x;
+          work.scrollTop = y;
+          requestAnimationFrame(() => {
+            draw();
+            work.scrollLeft = x;
+            work.scrollTop = y;
+          });
+        }
+      };
+      $("open").onclick = () => $("file").click();
+      $("file").onchange = async () => {
+        try {
+          let f = $("file").files[0];
+          if (!f) return;
+          let d = JSON.parse(await f.text());
+          if (!Array.isArray(d.nodes) || !Array.isArray(d.edges))
+            throw Error("Невірний формат");
+          let ns = d.nodes.map((n) => {
+            if (typeof n.id !== "string" || typeof n.name !== "string")
+              throw Error("Невірна таблиця");
+            return {
+              id: n.id,
+              name: n.name,
+              category: groups.includes(n.category) ? n.category : groups[0],
+              x: Number.isFinite(Number(n.x)) ? Number(n.x) : 0,
+              y: Number.isFinite(Number(n.y)) ? Number(n.y) : 0,
+              visible: n.visible !== false,
+            };
+          });
+          let ids = new Set(ns.map((n) => n.id));
+          if (ids.size !== ns.length) throw Error("Повторні ID");
+          let es = d.edges.map((e) => {
+            if (!ids.has(e.from) || !ids.has(e.to) || e.from === e.to)
+              throw Error("Невірний зв’язок");
+            return {
+              id: e.id || uid(),
+              from: e.from,
+              to: e.to,
+              name: String(e.name || ""),
+              card: String(e.card || ""),
+            };
+          });
+          directFocus = null;
+          closePopup();
+          resetSelection();
+          nodes = ns;
+          edges = es;
+          hiddenEdges = new Set(
+            Array.isArray(d.hiddenEdges) ? d.hiddenEdges : [],
+          );
+          directFocus = restoreFocus(d, ns);
+          topOrigin = Number.isFinite(d.topOrigin)
+            ? Math.min(-200, d.topOrigin)
+            : -200;
+          restoreBounds(d);
+          restoreRelationFilters(d);
+          selected = edgeSelected = null;
+          $("grid").checked = d.grid !== false;
+          setColors(d.showColors === true);
+          refresh();
+          status("Модель відкрито");
+        } catch (e) {
+          status("Помилка: " + e.message);
+        } finally {
+          $("file").value = "";
+        }
+      };
+      $("png").onclick = () => {
+        let v = nodes.filter((n) => n.visible);
+        if (!v.length) return status("Полотно порожнє");
+        let pts = routes().flatMap((r) => r.path);
+        let x = Math.min(...v.map((n) => n.x), ...pts.map((p) => p[0])) - 100,
+          y = Math.min(...v.map((n) => n.y), ...pts.map((p) => p[1])) - 100,
+          w =
+            Math.max(...v.map((n) => n.x + W), ...pts.map((p) => p[0])) -
+            x +
+            100,
+          h =
+            Math.max(...v.map((n) => n.y + H), ...pts.map((p) => p[1])) -
+            y +
+            100;
+        let c = document.createElement("canvas");
+        c.width = w * 2;
+        c.height = h * 2;
+        let g = c.getContext("2d");
+        g.scale(2, 2);
+        render(g, w, h, x, y, true);
+        c.toBlob((b) => {
+          if (b) download(b, "erd-diagram.png");
+          else status("Помилка експорту");
+        }, "image/png");
+      };
+      window.addEventListener("resize", draw);
+      window.addEventListener("pageshow", draw);
+      window.addEventListener("focus", draw);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) draw();
+      });
+      try {
+        const nav = performance.getEntriesByType("navigation")[0];
+        if (nav && nav.type === "reload") {
+          const backup = sessionStorage.getItem("erd-model-v3-backup");
+          if (backup) {
+            const d = JSON.parse(backup);
+            nodes = d.nodes;
+            edges = d.edges;
+            hiddenEdges = new Set(
+              Array.isArray(d.hiddenEdges) ? d.hiddenEdges : [],
+            );
+            directFocus = restoreFocus(d, nodes);
+            topOrigin = Number.isFinite(d.topOrigin)
+              ? Math.min(-200, d.topOrigin)
+              : -200;
+            restoreBounds(d);
+            restoreRelationFilters(d);
+            $("grid").checked = d.grid;
+            setColors(d.showColors === true);
+          }
+        }
+      } catch (_) {}
+      refresh();
+      const workArea = $("work");
+      let edgePointer = null,
+        edgeFrame = 0,
+        lastEdgeTime = 0;
+      function edgePan() {
+        edgeFrame = 0;
+        if (!edgePointer) return;
+        const r = workArea.getBoundingClientRect(),
+          p = edgePointer;
+        let dx = 0,
+          dy = 0;
+        const margin = 24;
+        if (
+          p.x >= r.left - 12 &&
+          p.x <= r.right + 12 &&
+          p.y >= r.top - 12 &&
+          p.y <= r.bottom + 12
+        ) {
+          if (p.x < r.left + margin) dx = -12;
+          else if (p.x > r.right - margin) dx = 12;
+          if (p.y < r.top + margin) dy = -12;
+          else if (p.y > r.bottom - margin) dy = 12;
+        }
+        if (dx || dy) {
+          let sx = workArea.scrollLeft,
+            sy = workArea.scrollTop;
+          let grow = false;
+          if (dx < 0 && sx < 12) {
+            leftOrigin -= 200;
+            sx += 200 * zoom;
+            grow = true;
+          }
+          if (dy < 0 && sy < 12) {
+            topOrigin -= 200;
+            sy += 200 * zoom;
+            grow = true;
+          }
+          if (
+            dx > 0 &&
+            sx + workArea.clientWidth >= workArea.scrollWidth - 15
+          ) {
+            rightExtra += 200;
+            grow = true;
+          }
+          if (
+            dy > 0 &&
+            sy + workArea.clientHeight >= workArea.scrollHeight - 15
+          ) {
+            bottomExtra += 200;
+            grow = true;
+          }
+          if (grow) draw();
+          workArea.scrollLeft = sx + dx;
+          workArea.scrollTop = sy + dy;
+          if (drag) canvas.onpointermove({ clientX: p.x, clientY: p.y });
+        }
+        edgeFrame = requestAnimationFrame(edgePan);
+      }
+      function trackEdge(e) {
+        edgePointer = { x: e.clientX, y: e.clientY };
+        if (!edgeFrame) edgeFrame = requestAnimationFrame(edgePan);
+      }
+      function stopEdge() {
+        edgePointer = null;
+        if (edgeFrame) cancelAnimationFrame(edgeFrame);
+        edgeFrame = 0;
+      }
+      canvas.addEventListener("pointermove", (e) => {
+        if (drag) trackEdge(e);
+      });
+      window.addEventListener("pointerup", stopEdge);
+      window.addEventListener("pointercancel", stopEdge);
+      canvas.addEventListener("dragover", trackEdge);
+      workArea.addEventListener("dragleave", (e) => {
+        if (!workArea.contains(e.relatedTarget)) stopEdge();
+      });
+      window.addEventListener("drop", stopEdge);
+      window.addEventListener("dragend", stopEdge);
+      window.addEventListener("blur", stopEdge);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") stopEdge();
+      });
+    </script>
+  </body>
+</html>
